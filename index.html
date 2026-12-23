@@ -315,9 +315,12 @@
               <div class="flex items-center justify-between gap-2 mb-4">
                 <div>
                   <h3 class="font-bold text-slate-900 dark:text-white text-base">Mecânica Respiratória</h3>
-                  <p class="text-xs text-slate-500 dark:text-slate-400">Pausa inspiratória em VCV (fluxo quadrado, sem esforço muscular)</p>
+                  <p id="mSubtitle" class="text-xs text-slate-500 dark:text-slate-400">Pausa inspiratória em VCV (fluxo quadrado, sem esforço muscular)</p>
                 </div>
-                <span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold shrink-0">VCV / Pausa</span>
+                <div role="group" aria-label="Modo ventilatório" class="text-slate-600 dark:text-slate-300 flex gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 shrink-0">
+                  <button type="button" data-mech="vcv" aria-pressed="true" class="mech-mode-btn pill-active px-3 py-1 rounded-lg text-xs font-bold transition">VCV</button>
+                  <button type="button" data-mech="pcv" aria-pressed="false" class="mech-mode-btn px-3 py-1 rounded-lg text-xs font-bold transition">PCV</button>
+                </div>
               </div>
 
               <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
@@ -338,7 +341,7 @@
                   <input id="mVc" type="number" value="400" min="50" max="1500" step="10" class="field" />
                 </div>
                 <div class="col-span-2">
-                  <label for="mFlow" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Fluxo Inspiratório (L/min)</label>
+                  <label for="mFlow" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"><span id="mFlowLabel">Fluxo Inspiratório (L/min)</span></label>
                   <input id="mFlow" type="number" value="60" min="5" max="150" step="1" class="field" />
                 </div>
               </div>
@@ -350,9 +353,9 @@
                   <div id="dpNote" class="text-[11px] mt-0.5">Meta protetora: ≤ 15 cmH₂O</div>
                 </div>
                 <div class="tile p-3">
-                  <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">Pressão Resistiva</div>
+                  <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400" id="presTitle">Pressão Resistiva</div>
                   <div id="resPres" class="text-xl font-bold text-slate-900 dark:text-white mt-0.5">8,0 cmH₂O</div>
-                  <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Ppico − Pplatô • Pplatô ≤ 30 cmH₂O</div>
+                  <div id="presNote" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Ppico − Pplatô • Pplatô ≤ 30 cmH₂O</div>
                 </div>
                 <div class="tile p-3">
                   <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">Complacência Estática</div>
@@ -1346,6 +1349,31 @@
       }
 
       // ---- 2. Mecânica Respiratória ----
+      let mechMode = 'vcv';
+      const mechFlow = { vcv: '60', pcv: '60' }; // fluxo guardado por modo
+
+      function setMechMode(mode) {
+        if (mode === mechMode) return;
+        mechFlow[mechMode] = $('mFlow').value;
+        mechMode = mode;
+        $('mFlow').value = mechFlow[mode];
+        const pcv = mode === 'pcv';
+        document.querySelectorAll('.mech-mode-btn').forEach(b => {
+          const active = b.dataset.mech === mode;
+          b.classList.toggle('pill-active', active);
+          b.setAttribute('aria-pressed', String(active));
+        });
+        $('mSubtitle').textContent = pcv
+          ? 'PCV com pausa inspiratória (sem esforço muscular); Rva estimada pelo pico de fluxo'
+          : 'Pausa inspiratória em VCV (fluxo quadrado, sem esforço muscular)';
+        $('mFlowLabel').textContent = pcv ? 'Pico de Fluxo Inspiratório (L/min)' : 'Fluxo Inspiratório (L/min)';
+        $('presTitle').textContent = pcv ? 'Ppico − Pplatô' : 'Pressão Resistiva';
+        $('presNote').textContent = pcv
+          ? '> 0: ainda havia fluxo no fim da inspiração • Pplatô ≤ 30'
+          : 'Ppico − Pplatô • Pplatô ≤ 30 cmH₂O';
+        calcMech();
+      }
+
       function calcMech() {
         const ppico = num('mPpico');
         const pplato = num('mPplato');
@@ -1356,13 +1384,15 @@
         const dp = pplato - peep;
         const pres = ppico - pplato;
         const cest = dp > 0 ? vc / dp : null;
-        const rva = flowLs > 0 && pres >= 0 ? pres / flowLs : null;
+        // PCV: no início da inspiração, Rva ≈ (Ppico − PEEP total) / pico de fluxo
+        const rPres = mechMode === 'pcv' ? ppico - peep : pres;
+        const rva = flowLs > 0 && pres >= 0 && rPres >= 0 ? rPres / flowLs : null;
         const tau = cest !== null && rva !== null ? (cest / 1000) * rva : null;
 
         $('resDP').textContent = `${fmt1.format(dp)} cmH₂O`;
         $('resPres').textContent = `${fmt1.format(pres)} cmH₂O`;
         $('resCest').textContent = cest !== null ? `${fmt1.format(cest)} mL/cmH₂O` : '—';
-        $('resRva').textContent = rva !== null ? `${fmt1.format(rva)} cmH₂O/L/s` : '—';
+        $('resRva').textContent = rva !== null ? `${mechMode === 'pcv' ? '≈ ' : ''}${fmt1.format(rva)} cmH₂O/L/s` : '—';
         $('resTau').textContent = tau !== null ? `${fmt2.format(tau)} s` : '—';
         $('resTau3').textContent = tau !== null ? `3τ = ${fmt1.format(tau * 3)} s` : '—';
 
@@ -1544,6 +1574,7 @@
       $('sexM').addEventListener('click', () => setSex('M'));
       $('sexF').addEventListener('click', () => setSex('F'));
       $('heightCm').addEventListener('input', calcPBW);
+      document.querySelectorAll('.mech-mode-btn').forEach(b => b.addEventListener('click', () => setMechMode(b.dataset.mech)));
       $('section-calc').addEventListener('input', (e) => {
         const id = e.target.id;
         if (['mPpico', 'mPplato', 'mPeep', 'mVc', 'mFlow'].includes(id)) calcMech();
