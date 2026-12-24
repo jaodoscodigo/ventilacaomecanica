@@ -87,6 +87,10 @@
       border-color: #1e293b;
       box-shadow: 0 1px 3px 0 rgba(2, 6, 23, 0.35);
     }
+    .vk { background:#1e293b; border:1px solid #475569; border-radius:.6rem; padding:.45rem .8rem; font-size:.75rem; font-weight:700; color:#f1f5f9; }
+    .vk.pill-active { background:#0d9488; }
+    .vm { background:#0f172a; border:1px solid #1e293b; border-radius:.5rem; padding:.3rem .5rem; }
+    .vm p { font-size:.65rem; color:#94a3b8; } .vm b { font-size:1.35rem; font-variant-numeric:tabular-nums; color:#fde68a; }
     .sim-range {
       -webkit-appearance: none;
       appearance: none;
@@ -763,99 +767,125 @@
         </section>
 
         <!-- ==================== MODULE: SIMULADOR DE VM ==================== -->
-        <section id="section-simulador" class="module-section hidden space-y-5">
-          <!-- Presets & Maneuver Actions -->
-          <div class="card p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-            <div class="flex flex-wrap items-center gap-2" id="simPresets">
+        <section id="section-simulador" class="module-section hidden space-y-4">
+          <div class="card p-3"><div class="flex flex-wrap items-center gap-2" id="simPresets">
               <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 mr-1">Cenário:</span>
               <button type="button" data-preset="normal" class="sim-preset-btn pill-active px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 transition">Pulmão Normal</button>
               <button type="button" data-preset="sdra" class="sim-preset-btn px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 transition">SDRA Mod./Grave</button>
               <button type="button" data-preset="dpoc" class="sim-preset-btn px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 transition">DPOC Exacerbado</button>
               <button type="button" data-preset="asma" class="sim-preset-btn px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 transition">Asma Grave</button>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <button type="button" id="simToggleRun" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-300 dark:border-slate-600 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 transition">Congelar</button>
-              <button type="button" id="simHoldInsp" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-amber-500/40 bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/50 transition">Pausa Insp. (3 s)</button>
-              <button type="button" id="simHoldExp" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-cyan-500/40 bg-cyan-50 dark:bg-cyan-950/50 text-cyan-800 dark:text-cyan-200 hover:bg-cyan-100 dark:hover:bg-cyan-900/50 transition">Pausa Exp. (3 s)</button>
-              <button type="button" id="simReset" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Restaurar</button>
+            </div>
+          <div class="rounded-3xl border-4 border-slate-700 bg-slate-950 text-slate-100 overflow-hidden shadow-xl">
+            <div class="flex flex-wrap items-center gap-2 px-3 py-2 bg-slate-900 text-xs">
+              <span id="simModeBadge" class="px-2 py-0.5 rounded-md font-bold bg-teal-600 text-white">VCV</span>
+              <span>Adulto · Invasiva</span><span id="simPresetLabel" class="font-semibold"></span>
+              <span id="simStatusLabel" class="text-slate-400"></span>
+              <div id="simModeSwitch" class="ml-auto flex gap-1">
+                <button type="button" data-mode="vcv" class="sim-mode-btn vk">VCV</button>
+                <button type="button" data-mode="pcv" class="sim-mode-btn vk">PCV</button>
+              </div>
+            </div>
+            <div id="simAlerts" class="px-3 py-2 flex flex-wrap gap-2 text-xs border-y border-slate-800"></div>
+            <div class="flex flex-col md:flex-row">
+              <div class="flex-1 min-w-0 p-2"><canvas id="simCanvas" class="w-full h-[360px] sm:h-[420px] block" aria-label="Curvas de pressão, fluxo e volume"></canvas></div>
+              <div class="grid grid-cols-3 md:grid-cols-2 gap-1 p-2 md:w-60 content-start">
+                <div class="vm"><p>Ppico <small>cmH₂O</small></p><b><span id="simPpeak">—</span></b></div><div class="vm"><p>Pplatô <small>cmH₂O</small></p><b><span id="simPplat">—</span></b></div>
+                <div class="vm"><p>ΔP <small>cmH₂O</small></p><b><span id="simDP">—</span></b></div><div class="vm"><p>PEEP total <small>cmH₂O</small></p><b><span id="simPeepTot">—</span></b></div>
+                <div class="vm"><p>Auto-PEEP <small>cmH₂O</small></p><b><span id="simAutoPeep">—</span></b></div><div class="vm"><p>VCe <small>mL</small></p><b><span id="simVt">—</span></b></div>
+                <div class="vm"><p>VCe/peso <small></small></p><b><span id="simVtKg">—</span></b></div><div class="vm"><p>Vmin <small>L/min</small></p><b><span id="simMV">—</span></b></div>
+                <div class="vm"><p>FR <small>rpm</small></p><b><span id="simFrMon">—</span></b></div><div class="vm"><p>I:E <small></small></p><b><span id="simIE">—</span></b></div>
+                <div class="vm"><p>Ti <small>s</small></p><b><span id="simTiRead">—</span></b></div><div class="vm"><p>Te <small>s</small></p><b><span id="simTexp">—</span></b></div>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2 px-3 py-2 border-t border-slate-800">
+              <button type="button" id="simHoldInsp" class="vk">Pausa insp.</button><button type="button" id="simHoldExp" class="vk">Pausa exp.</button><button type="button" id="simO2" class="vk">O₂ 100% (2 min)</button><button type="button" id="simToggleRun" class="vk">Congelar</button>
+            </div>
+            <div id="simKeys" class="grid grid-cols-3 sm:grid-cols-6 gap-2 p-3 bg-slate-900"></div>
+            <div id="simAdjust" class="hidden flex flex-wrap items-center justify-center gap-3 p-3 bg-slate-800">
+              <span id="simAdjName" class="text-sm font-semibold"></span>
+              <button type="button" id="simMinus" class="vk !text-2xl w-14" aria-label="Diminuir">−</button>
+              <b id="simAdjVal" class="text-2xl tabular-nums min-w-[7rem] text-center"></b>
+              <button type="button" id="simPlus" class="vk !text-2xl w-14" aria-label="Aumentar">+</button>
+              <button type="button" id="simConfirm" class="vk !bg-teal-600">Confirmar</button>
+              <button type="button" id="simCancel" class="vk">Cancelar</button>
             </div>
           </div>
-
-          <!-- Dark ICU Monitor Bezel -->
-          <div class="rounded-2xl border border-slate-700/80 bg-[#060d18] text-slate-100 shadow-lg overflow-hidden">
-            <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-slate-800/90 bg-slate-950/70">
-              <div class="flex items-center gap-2.5 text-xs">
-                <span id="simModeBadge" class="px-2 py-0.5 rounded-md font-bold bg-teal-600 text-white tracking-wide">VCV</span>
-                <span id="simPresetLabel" class="font-semibold text-slate-200">Pulmão Normal</span>
-                <span id="simStatusLabel" class="text-slate-400 font-medium">Modelo RC linear · Varredura 12 s</span>
-              </div>
-              <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
-                <input type="checkbox" id="simShowPalv" checked class="w-3.5 h-3.5 accent-teal-500 rounded" />
-                <span>Exibir Palv (tracejada)</span>
-              </label>
+          <details class="card p-4" open>
+            <summary class="font-semibold text-sm cursor-pointer">Paciente simulado (não são ajustes do ventilador)</summary>
+            <div class="flex flex-wrap gap-4 items-center my-3 text-xs">
+              <label class="flex gap-2"><input type="checkbox" id="simShowPalv" /> Exibir Palv (recurso didático)</label>
+              <span>τ <b id="simTau">—</b> s · 3τ <b id="simTau3">—</b> s</span>
+              <button type="button" id="simReset" class="vk !text-white">Restaurar cenário</button>
             </div>
-
-            <!-- Canvas Waveforms -->
-            <div class="px-2 pt-2 pb-1">
-              <canvas id="simCanvas" class="w-full h-[330px] sm:h-[370px] block" aria-label="Curvas de pressão, fluxo e volume do simulador de ventilação mecânica"></canvas>
-            </div>
-
-            <!-- Live ICU Telemetry Bar -->
-            <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 px-3 py-3 border-t border-slate-800/90 bg-[#091322]">
-              <div class="rounded-xl bg-slate-900/90 border border-slate-800 px-2.5 py-2">
-                <p class="text-[10px] uppercase tracking-wider text-amber-300/90 font-semibold">Ppico</p>
-                <p class="text-lg font-bold tabular-nums text-amber-300 leading-tight"><span id="simPpeak">—</span> <span class="text-[10px] font-normal text-slate-400">cmH₂O</span></p>
-              </div>
-              <div class="rounded-xl bg-slate-900/90 border border-slate-800 px-2.5 py-2">
-                <p class="text-[10px] uppercase tracking-wider text-amber-200/90 font-semibold">Pplatô</p>
-                <p class="text-lg font-bold tabular-nums text-amber-100 leading-tight"><span id="simPplat">—</span> <span class="text-[10px] font-normal text-slate-400">cmH₂O</span></p>
-              </div>
-              <div class="rounded-xl bg-slate-900/90 border border-slate-800 px-2.5 py-2">
-                <p class="text-[10px] uppercase tracking-wider text-slate-300 font-semibold">ΔP (Driving)</p>
-                <p class="text-lg font-bold tabular-nums text-white leading-tight"><span id="simDP">—</span> <span class="text-[10px] font-normal text-slate-400">cmH₂O</span></p>
-              </div>
-              <div class="rounded-xl bg-slate-900/90 border border-slate-800 px-2.5 py-2">
-                <p class="text-[10px] uppercase tracking-wider text-rose-300/90 font-semibold">PEEPtot / Auto</p>
-                <p class="text-lg font-bold tabular-nums text-rose-200 leading-tight"><span id="simPeepTot">—</span> <span class="text-[10px] font-semibold text-rose-400">(<span id="simAutoPeep">0</span>)</span></p>
-              </div>
-              <div class="rounded-xl bg-slate-900/90 border border-slate-800 px-2.5 py-2">
-                <p class="text-[10px] uppercase tracking-wider text-emerald-300/90 font-semibold">VC / PBW</p>
-                <p class="text-lg font-bold tabular-nums text-emerald-300 leading-tight"><span id="simVt">—</span> <span class="text-[10px] font-normal text-emerald-200/80">(<span id="simVtKg">—</span>)</span></p>
-              </div>
-              <div class="rounded-xl bg-slate-900/90 border border-slate-800 px-2.5 py-2">
-                <p class="text-[10px] uppercase tracking-wider text-cyan-300/90 font-semibold">VM</p>
-                <p class="text-lg font-bold tabular-nums text-cyan-300 leading-tight"><span id="simMV">—</span> <span class="text-[10px] font-normal text-slate-400">L/min</span></p>
-              </div>
-              <div class="rounded-xl bg-slate-900/90 border border-slate-800 px-2.5 py-2">
-                <p class="text-[10px] uppercase tracking-wider text-slate-300 font-semibold">Relação I:E</p>
-                <p class="text-lg font-bold tabular-nums text-white leading-tight" id="simIE">—</p>
-                <p class="text-[10px] text-slate-400 tabular-nums leading-none mt-0.5"><span id="simTinsp">—</span> / <span id="simTexp">—</span> s</p>
-              </div>
-              <div class="rounded-xl bg-slate-900/90 border border-slate-800 px-2.5 py-2">
-                <p class="text-[10px] uppercase tracking-wider text-slate-300 font-semibold">τ / 3τ</p>
-                <p class="text-lg font-bold tabular-nums text-white leading-tight"><span id="simTau">—</span> <span class="text-[10px] font-normal text-slate-400">/ <span id="simTau3">—</span> s</span></p>
-              </div>
-            </div>
-
-            <!-- Real-time Safety Alerts -->
-            <div id="simAlerts" class="px-3 py-2.5 border-t border-slate-800/90 bg-slate-950/90 flex flex-wrap gap-2 text-xs"></div>
-          </div>
-
-          <!-- Controls Grid -->
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            <!-- Ventilator Settings -->
-            <div class="lg:col-span-7 card p-5 space-y-4">
-              <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div class="card p-5 space-y-3.5">
                 <div>
-                  <h3 class="font-bold text-slate-900 dark:text-white">Parâmetros do Ventilador</h3>
-                  <p class="text-xs text-slate-500 dark:text-slate-400">Ajuste em tempo real com resposta imediata nas curvas.</p>
+                  <h3 class="font-bold text-slate-900 dark:text-white">Mecânica Pulmonar do Paciente</h3>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">Simule piora de complacência ou broncoespasmo (τ = Rva × Cest).</p>
                 </div>
-                <div class="inline-flex rounded-xl border border-slate-200 dark:border-slate-700 p-0.5 bg-slate-100 dark:bg-slate-800" id="simModeSwitch">
-                  <button type="button" data-mode="vcv" class="sim-mode-btn pill-active px-3 py-1 rounded-lg text-xs font-bold transition">VCV</button>
-                  <button type="button" data-mode="pcv" class="sim-mode-btn px-3 py-1 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 transition">PCV</button>
+                <div>
+                  <div class="flex justify-between text-xs mb-1.5">
+                    <label for="simCrs" class="font-semibold text-slate-700 dark:text-slate-200">Complacência Estática (Cest)</label>
+                    <span class="font-bold tabular-nums text-slate-800 dark:text-slate-100"><span id="simCrsVal">60</span> mL/cmH₂O</span>
+                  </div>
+                  <input id="simCrs" type="range" min="15" max="90" step="1" value="60" class="sim-range" />
+                </div>
+                <div>
+                  <div class="flex justify-between text-xs mb-1.5">
+                    <label for="simRaw" class="font-semibold text-slate-700 dark:text-slate-200">Resistência de Vias Aéreas (Rva)</label>
+                    <span class="font-bold tabular-nums text-slate-800 dark:text-slate-100"><span id="simRawVal">6</span> cmH₂O/L/s</span>
+                  </div>
+                  <input id="simRaw" type="range" min="4" max="40" step="1" value="6" class="sim-range" />
+                </div>
+                <div>
+                  <div class="flex justify-between text-xs mb-1.5">
+                    <label for="simPbw" class="font-semibold text-slate-700 dark:text-slate-200">Peso Corporal Predito (PBW)</label>
+                    <span class="font-bold tabular-nums text-slate-800 dark:text-slate-100"><span id="simPbwVal">66</span> kg</span>
+                  </div>
+                  <input id="simPbw" type="range" min="40" max="100" step="1" value="66" class="sim-range" />
                 </div>
               </div>
 
+              <div class="card p-5 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="font-bold text-slate-900 dark:text-white text-sm">Gasometria Estimada</h3>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Modelo didático</span>
+                </div>
+                <div class="grid grid-cols-5 gap-2 text-center">
+                  <div class="tile p-2">
+                    <p class="text-[10px] uppercase font-semibold text-slate-500 dark:text-slate-400">PaO₂</p>
+                    <p class="text-sm font-bold tabular-nums text-slate-900 dark:text-white" id="simPao2">—</p>
+                    <p class="text-[9px] text-slate-400">mmHg</p>
+                  </div>
+                  <div class="tile p-2">
+                    <p class="text-[10px] uppercase font-semibold text-slate-500 dark:text-slate-400">P/F</p>
+                    <p class="text-sm font-bold tabular-nums text-slate-900 dark:text-white" id="simPF">—</p>
+                    <p class="text-[9px] text-slate-400">mmHg</p>
+                  </div>
+                  <div class="tile p-2">
+                    <p class="text-[10px] uppercase font-semibold text-slate-500 dark:text-slate-400">SpO₂</p>
+                    <p class="text-sm font-bold tabular-nums text-slate-900 dark:text-white" id="simSpo2">—</p>
+                    <p class="text-[9px] text-slate-400">%</p>
+                  </div>
+                  <div class="tile p-2">
+                    <p class="text-[10px] uppercase font-semibold text-slate-500 dark:text-slate-400">PaCO₂</p>
+                    <p class="text-sm font-bold tabular-nums text-slate-900 dark:text-white" id="simPaco2">—</p>
+                    <p class="text-[9px] text-slate-400">mmHg</p>
+                  </div>
+                  <div class="tile p-2">
+                    <p class="text-[10px] uppercase font-semibold text-slate-500 dark:text-slate-400">pH</p>
+                    <p class="text-sm font-bold tabular-nums text-slate-900 dark:text-white" id="simPh">—</p>
+                    <p class="text-[9px] text-slate-400">HCO₃⁻ <span id="simHco3">24</span></p>
+                  </div>
+                </div>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                  Estimativa educacional baseada em compartimento único RC, mistura venosa (shunt), espaço morto alveolar e equação de Henderson-Hasselbalch. Paciente passivo (Pmus = 0).
+                </p>
+              </div>
+            </div>
+          </details>
+          <div hidden>
               <!-- VCV-only controls -->
               <div id="simVcvControls" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -923,75 +953,7 @@
                   <input id="simFio2" type="range" min="21" max="100" step="1" value="30" class="sim-range" />
                 </div>
               </div>
-            </div>
-
-            <!-- Lung Mechanics & Didactic Gasometry -->
-            <div class="lg:col-span-5 flex flex-col gap-5">
-              <div class="card p-5 space-y-3.5">
-                <div>
-                  <h3 class="font-bold text-slate-900 dark:text-white">Mecânica Pulmonar do Paciente</h3>
-                  <p class="text-xs text-slate-500 dark:text-slate-400">Simule piora de complacência ou broncoespasmo (τ = Rva × Cest).</p>
-                </div>
-                <div>
-                  <div class="flex justify-between text-xs mb-1.5">
-                    <label for="simCrs" class="font-semibold text-slate-700 dark:text-slate-200">Complacência Estática (Cest)</label>
-                    <span class="font-bold tabular-nums text-slate-800 dark:text-slate-100"><span id="simCrsVal">60</span> mL/cmH₂O</span>
-                  </div>
-                  <input id="simCrs" type="range" min="15" max="90" step="1" value="60" class="sim-range" />
-                </div>
-                <div>
-                  <div class="flex justify-between text-xs mb-1.5">
-                    <label for="simRaw" class="font-semibold text-slate-700 dark:text-slate-200">Resistência de Vias Aéreas (Rva)</label>
-                    <span class="font-bold tabular-nums text-slate-800 dark:text-slate-100"><span id="simRawVal">6</span> cmH₂O/L/s</span>
-                  </div>
-                  <input id="simRaw" type="range" min="4" max="40" step="1" value="6" class="sim-range" />
-                </div>
-                <div>
-                  <div class="flex justify-between text-xs mb-1.5">
-                    <label for="simPbw" class="font-semibold text-slate-700 dark:text-slate-200">Peso Corporal Predito (PBW)</label>
-                    <span class="font-bold tabular-nums text-slate-800 dark:text-slate-100"><span id="simPbwVal">66</span> kg</span>
-                  </div>
-                  <input id="simPbw" type="range" min="40" max="100" step="1" value="66" class="sim-range" />
-                </div>
-              </div>
-
-              <div class="card p-5 space-y-3">
-                <div class="flex items-center justify-between gap-2">
-                  <h3 class="font-bold text-slate-900 dark:text-white text-sm">Gasometria Estimada</h3>
-                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Modelo didático</span>
-                </div>
-                <div class="grid grid-cols-5 gap-2 text-center">
-                  <div class="tile p-2">
-                    <p class="text-[10px] uppercase font-semibold text-slate-500 dark:text-slate-400">PaO₂</p>
-                    <p class="text-sm font-bold tabular-nums text-slate-900 dark:text-white" id="simPao2">—</p>
-                    <p class="text-[9px] text-slate-400">mmHg</p>
-                  </div>
-                  <div class="tile p-2">
-                    <p class="text-[10px] uppercase font-semibold text-slate-500 dark:text-slate-400">P/F</p>
-                    <p class="text-sm font-bold tabular-nums text-slate-900 dark:text-white" id="simPF">—</p>
-                    <p class="text-[9px] text-slate-400">mmHg</p>
-                  </div>
-                  <div class="tile p-2">
-                    <p class="text-[10px] uppercase font-semibold text-slate-500 dark:text-slate-400">SpO₂</p>
-                    <p class="text-sm font-bold tabular-nums text-slate-900 dark:text-white" id="simSpo2">—</p>
-                    <p class="text-[9px] text-slate-400">%</p>
-                  </div>
-                  <div class="tile p-2">
-                    <p class="text-[10px] uppercase font-semibold text-slate-500 dark:text-slate-400">PaCO₂</p>
-                    <p class="text-sm font-bold tabular-nums text-slate-900 dark:text-white" id="simPaco2">—</p>
-                    <p class="text-[9px] text-slate-400">mmHg</p>
-                  </div>
-                  <div class="tile p-2">
-                    <p class="text-[10px] uppercase font-semibold text-slate-500 dark:text-slate-400">pH</p>
-                    <p class="text-sm font-bold tabular-nums text-slate-900 dark:text-white" id="simPh">—</p>
-                    <p class="text-[9px] text-slate-400">HCO₃⁻ <span id="simHco3">24</span></p>
-                  </div>
-                </div>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-                  Estimativa educacional baseada em compartimento único RC, mistura venosa (shunt), espaço morto alveolar e equação de Henderson-Hasselbalch. Paciente passivo (Pmus = 0).
-                </p>
-              </div>
-            </div>
+            
           </div>
         </section>
 
@@ -1630,7 +1592,8 @@
         ...SIM_PRESETS.normal,
         running: true,
         visible: false,
-        showPalv: true,
+        showPalv: false,
+        meas: {},
         simTime: 0,
         cyclePhase: 0,
         sweepPos: 0,
@@ -1772,6 +1735,65 @@
         return { paw: s.peep, palv: s.peep + pel, flow: -(pel / m.R) * 60, vol: m.C * pel * 1000 };
       }
 
+      // Tela do ventilador: seleciona, ajusta e confirma
+      const vent = { pending: null, confirmed: false, o2: null };
+      const VENT_KEYS = {
+        vcv: [['simVc','vc','VC','mL'], ['simFr','fr','FR','rpm'], ['simFlow','flow','Fluxo','L/min'], ['simTpause','tpause','Pausa','s'], ['simPeep','peep','PEEP','cmH₂O'], ['simFio2','fio2','FiO₂','%']],
+        pcv: [['simPinsp','pinsp','PC acima PEEP','cmH₂O'], ['simFr','fr','FR','rpm'], ['simTinsp','tinsp','Tinsp','s'], ['simPeep','peep','PEEP','cmH₂O'], ['simFio2','fio2','FiO₂','%']]
+      };
+      const ventNum = v => String(Math.round(v * 100) / 100).replace('.', ',');
+
+      function ventRender() {
+        const p = vent.pending;
+        $('simKeys').innerHTML = VENT_KEYS[simState.mode].map(([id, prop, name, unit]) =>
+          `<button type="button" data-id="${id}" class="vk ${p && p.id === id ? 'pill-active' : ''}">${name}<br><span class="text-2xl tabular-nums">${ventNum(simState[prop])}</span><br><small>${unit}</small></button>`).join('');
+        $('simAdjust').classList.toggle('hidden', !p);
+        if (!p) return;
+        $('simAdjName').textContent = p.mode ? 'Trocar modo para' : p.name;
+        $('simAdjVal').textContent = p.mode ? p.mode.toUpperCase() : `${ventNum(p.value)} ${p.unit}`;
+        $('simMinus').classList.toggle('hidden', !!p.mode);
+        $('simPlus').classList.toggle('hidden', !!p.mode);
+      }
+
+      function ventStep(dir) {
+        const p = vent.pending, el = $(p.id);
+        p.value = Math.round(Math.min(+el.max, Math.max(+el.min, p.value + dir * +el.step)) * 100) / 100;
+        ventRender();
+      }
+
+      function ventInit() {
+        $('simKeys').addEventListener('click', e => {
+          const btn = e.target.closest('button');
+          if (!btn) return;
+          const [id, prop, name, unit] = VENT_KEYS[simState.mode].find(k => k[0] === btn.dataset.id);
+          vent.pending = { id, name, unit, value: simState[prop] };
+          ventRender();
+        });
+        $('simMinus').addEventListener('click', () => ventStep(-1));
+        $('simPlus').addEventListener('click', () => ventStep(1));
+        $('simCancel').addEventListener('click', () => { vent.pending = null; ventRender(); });
+        $('simConfirm').addEventListener('click', () => {
+          const p = vent.pending;
+          vent.pending = null;
+          if (p.mode) {
+            vent.confirmed = true;
+            document.querySelector(`.sim-mode-btn[data-mode="${p.mode}"]`).click();
+            vent.confirmed = false;
+          } else {
+            if (p.id === 'simFio2') { clearTimeout(vent.o2); vent.o2 = null; }
+            $(p.id).value = p.value;
+            $(p.id).dispatchEvent(new Event('input'));
+          }
+        });
+        $('simO2').addEventListener('click', () => {
+          if (vent.o2) return;
+          const before = simState.fio2;
+          const set = v => { $('simFio2').value = v; $('simFio2').dispatchEvent(new Event('input')); };
+          set(100);
+          vent.o2 = setTimeout(() => { vent.o2 = null; set(before); }, 120000);
+        });
+      }
+
       function simSyncControls() {
         const isVcv = simState.mode === 'vcv';
         $('simVcvControls').classList.toggle('hidden', !isVcv);
@@ -1812,6 +1834,7 @@
         $('simPbw').value = simState.pbw;
         $('simPbwVal').textContent = fmt0.format(simState.pbw);
         $('simToggleRun').textContent = simState.running ? 'Congelar' : 'Retomar';
+        ventRender();
       }
 
       function simUpdateReadouts() {
@@ -1819,15 +1842,17 @@
         simState.metrics = m;
 
         $('simPpeak').textContent = fmt1.format(m.Ppeak);
-        $('simPplat').textContent = fmt1.format(m.Pplat);
-        $('simDP').textContent = fmt1.format(m.DP);
-        $('simPeepTot').textContent = fmt1.format(m.PEEPtot);
-        $('simAutoPeep').textContent = fmt1.format(m.autoPEEP);
+        const mi = simState.meas.insp, me = simState.meas.exp;
+        $('simFrMon').textContent = fmt0.format(simState.fr);
+        $('simPplat').textContent = mi ? fmt1.format(m.Pplat) : '—';
+        $('simDP').textContent = mi && me ? fmt1.format(m.DP) : mi ? fmt1.format(m.Pplat - simState.peep) : '—';
+        $('simPeepTot').textContent = me ? fmt1.format(m.PEEPtot) : '—';
+        $('simAutoPeep').textContent = me ? fmt1.format(m.autoPEEP) : '—';
         $('simVt').textContent = fmt0.format(m.vtMl);
         $('simVtKg').textContent = fmt1.format(m.vtKg) + ' mL/kg';
         $('simMV').textContent = fmt1.format(m.mv);
         $('simIE').textContent = m.ieStr;
-        $('simTinsp').textContent = fmt2.format(m.Tinsp);
+        $('simTiRead').textContent = fmt2.format(m.Tinsp);
         $('simTexp').textContent = fmt2.format(m.Texp);
         $('simTau').textContent = fmt2.format(m.tau);
         $('simTau3').textContent = fmt2.format(m.tau * 3);
@@ -1842,11 +1867,11 @@
 
         // Alertas em tempo real
         const alerts = [];
-        if (m.Pplat > 30) alerts.push({ lvl: 'rose', txt: `Pplatô elevada (${fmt1.format(m.Pplat)} cmH₂O) — risco de hiperdistensão/volutrauma` });
-        if (m.DP > 15) alerts.push({ lvl: 'rose', txt: `ΔP > 15 cmH₂O (${fmt1.format(m.DP)}) — reduza VC ou otimize PEEP` });
+        if (mi && m.Pplat > 30) alerts.push({ lvl: 'rose', txt: `Pplatô elevada (${fmt1.format(m.Pplat)} cmH₂O) — risco de hiperdistensão/volutrauma` });
+        if (mi && me && m.DP > 15) alerts.push({ lvl: 'rose', txt: `ΔP > 15 cmH₂O (${fmt1.format(m.DP)}) — reduza VC ou otimize PEEP` });
         if (m.Ppeak > 40) alerts.push({ lvl: 'amber', txt: `Ppico > 40 cmH₂O (${fmt1.format(m.Ppeak)}) — diferencie Rva vs. Pplatô` });
-        if (m.autoPEEP >= 10) alerts.push({ lvl: 'rose', txt: `auto-PEEP grave (${fmt1.format(m.autoPEEP)} cmH₂O) — reduza FR / aumente Texp` });
-        else if (m.autoPEEP >= 3) alerts.push({ lvl: 'amber', txt: `auto-PEEP presente (${fmt1.format(m.autoPEEP)} cmH₂O) — hiperinsuflação dinâmica` });
+        if (me && m.autoPEEP >= 10) alerts.push({ lvl: 'rose', txt: `auto-PEEP grave (${fmt1.format(m.autoPEEP)} cmH₂O) — reduza FR / aumente Texp` });
+        else if (me && m.autoPEEP >= 3) alerts.push({ lvl: 'amber', txt: `auto-PEEP presente (${fmt1.format(m.autoPEEP)} cmH₂O) — hiperinsuflação dinâmica` });
         if (m.vtKg > 8) alerts.push({ lvl: 'amber', txt: `VC alto (${fmt1.format(m.vtKg)} mL/kg PBW) — meta protetora ≤ 6–8 mL/kg` });
         if (m.ieInverted) alerts.push({ lvl: 'amber', txt: `Relação I:E invertida (${m.ieStr}) — risco hemodinâmico e aprisionamento` });
         if (m.flowShortWarn || m.tinspClamped) alerts.push({ lvl: 'amber', txt: 'Texp muito curto para este VC/FR — fluxo insuficiente ou Tinsp limitado' });
@@ -1854,7 +1879,7 @@
 
         const box = $('simAlerts');
         if (!alerts.length) {
-          box.innerHTML = '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-semibold">● Parâmetros dentro das metas protetoras</span>';
+          box.innerHTML = '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-semibold">● Sem alarmes · faça as pausas para medir Pplatô e auto-PEEP</span>';
         } else {
           box.innerHTML = alerts.map(a => {
             const cls = a.lvl === 'rose'
@@ -1905,12 +1930,14 @@
               if (simState.hold.type === 'insp' && prevPhase < m.Tinsp && simState.cyclePhase >= m.Tinsp) {
                 simState.hold.status = 'active';
                 simState.hold.remaining = 3.0;
+                simState.meas.insp = true; simUpdateReadouts();
                 simState.cyclePhase = m.Tinsp;
                 pt = { paw: m.Pplat, palv: m.Pplat, flow: 0, vol: (m.Vtrap + m.VtEff) * 1000, holdType: 'insp' };
                 $('simStatusLabel').textContent = `Pausa Inspiratória ativa · Pplatô = ${fmt1.format(m.Pplat)} cmH₂O`;
               } else if (simState.hold.type === 'exp' && simState.cyclePhase >= m.Ttot) {
                 simState.hold.status = 'active';
                 simState.hold.remaining = 3.0;
+                simState.meas.exp = true; simUpdateReadouts();
                 simState.cyclePhase = 0;
                 pt = { paw: m.PEEPtot, palv: m.PEEPtot, flow: 0, vol: m.Vtrap * 1000, holdType: 'exp' };
                 $('simStatusLabel').textContent = `Pausa Expiratória ativa · PEEPtot = ${fmt1.format(m.PEEPtot)} (auto-PEEP = ${fmt1.format(m.autoPEEP)})`;
@@ -2161,6 +2188,9 @@
         const p = SIM_PRESETS[key];
         if (!p) return;
         simState.preset = key;
+        simState.meas = {};
+        vent.pending = null;
+        clearTimeout(vent.o2); vent.o2 = null;
         Object.assign(simState, p);
         simState.hold = null;
         simSyncControls();
@@ -2180,6 +2210,7 @@
         Object.entries(map).forEach(([id, prop]) => {
           $(id).addEventListener('input', e => {
             simState[prop] = parseFloat(e.target.value);
+            simState.meas = {};
             simSyncControls();
             simUpdateReadouts();
             if (!simState.running) simDraw();
@@ -2194,7 +2225,9 @@
         $('simModeSwitch').addEventListener('click', e => {
           const btn = e.target.closest('.sim-mode-btn');
           if (!btn || btn.dataset.mode === simState.mode) return;
+          if (!vent.confirmed) { vent.pending = { mode: btn.dataset.mode }; ventRender(); return; }
           simState.mode = btn.dataset.mode;
+          simState.meas = {};
           simState.hold = null;
           simSyncControls();
           simUpdateReadouts();
@@ -2256,6 +2289,7 @@
           }).observe($('simCanvas'));
         }
 
+        ventInit();
         simApplyPreset('normal');
       }
 
